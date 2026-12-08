@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Drop — upload files up to 200 MB and share them with a link. No account, no sign-in.">
+<title>Drop — share files up to 200 MB</title>
+<style>
+  :root { color-scheme: light; --ink: #1a1a1a; --muted: #666; --line: #e3e3e3; --accent: #2563eb; --accent-ink: #fff; --bg: #fafafa; --card: #fff; --ok: #15803d; --err: #b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.5; }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 2.4rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); margin: 0 0 28px; font-size: 1.05rem; }
+  .dropzone { border: 2px dashed #b9b9b9; border-radius: 16px; background: var(--card); padding: 44px 24px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+  .dropzone.over { border-color: var(--accent); background: #eff6ff; }
+  .dropzone .big { font-size: 1.25rem; font-weight: 650; margin: 0 0 6px; }
+  .dropzone .small { color: var(--muted); margin: 0 0 18px; }
+  .btn { display: inline-block; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600; padding: 11px 22px; cursor: pointer; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); padding: 8px 16px; font-size: .92rem; }
+  .btn.small { padding: 7px 14px; font-size: .9rem; }
+  #fileInput { display: none; }
+  .queue { margin-top: 28px; display: grid; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card .row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .card .name { font-weight: 650; word-break: break-all; }
+  .card .size { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+  .card .status { color: var(--muted); font-size: .92rem; margin-top: 4px; }
+  .card .status.err { color: var(--err); }
+  .card .status.ok { color: var(--ok); }
+  .bar { height: 8px; background: #eee; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+  .bar > i { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width .2s; }
+  .linkbox { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+  .linkbox a { color: var(--accent); word-break: break-all; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  section { margin-top: 36px; }
+  h2 { font-size: 1.15rem; margin: 0 0 10px; }
+  .fine { color: var(--muted); font-size: .92rem; }
+  .fine p { margin: 0 0 8px; }
+  .history { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .history li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: .93rem; }
+  .history .meta { color: var(--muted); font-size: .85rem; }
+  .history a { color: var(--accent); word-break: break-all; }
+  .empty { color: var(--muted); font-size: .93rem; }
+  footer { margin-top: 48px; color: var(--muted); font-size: .88rem; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Drop</h1>
+  <p class="sub">Upload a file up to 200 MB and share it with a link. No account, no sign-in.</p>
+
+  <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload files">
+    <p class="big">Drop files here</p>
+    <p class="small">or click to choose from your computer &middot; up to 200 MB per file</p>
+    <button class="btn" type="button" id="chooseBtn">Choose files</button>
+    <input type="file" id="fileInput" multiple>
+  </div>
+
+  <div class="queue" id="queue" aria-live="polite"></div>
+
+  <section id="historySection">
+    <h2>Your uploads on this browser</h2>
+    <ul class="history" id="history"></ul>
+    <p class="empty" id="historyEmpty">Nothing yet. Links you create will show up here.</p>
+    <p><button class="btn ghost" type="button" id="clearHistory">Clear history</button></p>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <div class="fine">
+      <p>Files upload straight from your browser to Gofile — this site never sees or stores them. You get a share link that anyone can open to download the file. No account needed.</p>
+      <p><strong>Be aware:</strong> free guest uploads are kept for 10 days without a download, and each download resets the clock. So a link goes stale if nobody downloads it for 10 days. Anyone with the link can download the file, so don&rsquo;t upload anything sensitive.</p>
+      <p>Need something bigger or longer-lived? <a href="https://www.swisstransfer.com/" target="_blank" rel="noopener">SwissTransfer</a> sends up to 50 GB with no account, kept up to 30 days.</p>
+    </div>
+  </section>
+
+  <footer>
+    Hosted on <a href="https://github.com/aidencullo/drop">GitHub Pages</a> &middot; storage by <a href="https://gofile.io/">Gofile</a>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var MAX_BYTES = 200 * 1024 * 1024; // 200 MB
+  var LS_TOKEN = "drop.gofile.v1";
+  var LS_HISTORY = "drop.history.v1";
+
+  var dropzone = document.getElementById("dropzone");
+  var fileInput = document.getElementById("fileInput");
+  var chooseBtn = document.getElementById("chooseBtn");
+  var queueEl = document.getElementById("queue");
+  var historyEl = document.getElementById("history");
+  var historyEmpty = document.getElementById("historyEmpty");
+
+  function fmt(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+  }
+
+  function loadToken() {
+    try { return JSON.parse(localStorage.getItem(LS_TOKEN) || "null"); } catch (e) { return null; }
+  }
+  function saveToken(t) {
+    try { localStorage.setItem(LS_TOKEN, JSON.stringify(t)); } catch (e) {}
+  }
+  function loadHistory() {
+    try { return JSON.parse(localStorage.getItem(LS_HISTORY) || "[]"); } catch (e) { return []; }
+  }
+  function saveHistory(h) {
+    try { localStorage.setItem(LS_HISTORY, JSON.stringify(h.slice(0, 20))); } catch (e) {}
+  }
+
+  function renderHistory() {
+    var h = loadHistory();
+    historyEl.innerHTML = "";
+    historyEmpty.style.display = h.length ? "none" : "";
+    h.forEach(function (item) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = item.url; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = item.url;
+      var top = document.createElement("div");
+      top.textContent = item.name + "  ·  " + fmt(item.size);
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = new Date(item.date).toLocaleString();
+      li.appendChild(top); li.appendChild(a); li.appendChild(meta);
+      historyEl.appendChild(li);
+    });
+  }
+
+  function addToHistory(item) {
+    var h = loadHistory();
+    h.unshift(item);
+    saveHistory(h);
+    renderHistory();
+  }
+
+  document.getElementById("clearHistory").addEventListener("click", function () {
+    saveHistory([]);
+    renderHistory();
+  });
+
+  function copyText(text, btn) {
+    function done() {
+      var old = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(function () { btn.textContent = old; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  function makeCard(file) {
+    var card = document.createElement("div");
+    card.className = "card";
+    var row = document.createElement("div");
+    row.className = "row";
+    var name = document.createElement("span");
+    name.className = "name"; name.textContent = file.name;
+    var size = document.createElement("span");
+    size.className = "size"; size.textContent = fmt(file.size);
+    row.appendChild(name); row.appendChild(size);
+    var status = document.createElement("div");
+    status.className = "status"; status.textContent = "Waiting…";
+    var bar = document.createElement("div");
+    bar.className = "bar";
+    var fill = document.createElement("i");
+    bar.appendChild(fill);
+    card.appendChild(row); card.appendChild(status); card.appendChild(bar);
+    queueEl.prepend(card);
+    return { card: card, status: status, fill: fill, bar: bar };
+  }
+
+  function setProgress(ui, frac, text) {
+    ui.fill.style.width = Math.round(frac * 100) + "%";
+    if (text) ui.status.textContent = text;
+  }
+  function setError(ui, msg) {
+    ui.status.textContent = msg;
+    ui.status.classList.add("err");
+    ui.fill.style.width = "0%";
+  }
+
+  function pickServer() {
+    return fetch("https://api.gofile.io/servers")
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var s = j && j.data && j.data.servers && j.data.servers[0];
+        return s ? s.name : null;
+      })
+      .catch(function () { return null; });
+  }
+
+  function postUpload(url, file, saved) {
+    return new Promise(function (resolve, reject) {
+      var fd = new FormData();
+      fd.append("file", file);
+      if (saved && saved.guestToken) fd.append("token", saved.guestToken);
+      if (saved && saved.parentFolder) fd.append("folderId", saved.parentFolder);
+      var xhr = new XMLHttpRequest();
+      xhr.open("POST", url);
+      xhr.timeout = 0; // large files can take a while; no client timeout
+      xhr.upload.onprogress = function (e) {
+        if (e.lengthComputable) postUpload.onprogress(e.loaded / e.total);
+      };
+      xhr.onload = function () {
+        var j = null;
+        try { j = JSON.parse(xhr.responseText); } catch (e) {}
+        if (j && j.status === "ok" && j.data && j.data.downloadPage) resolve(j.data);
+        else reject(new Error((j && j.status) || ("Upload failed (HTTP " + xhr.status + ")")));
+      };
+      xhr.onerror = function () { reject(new Error("Network error — check your connection and try again.")); };
+      xhr.ontimeout = function () { reject(new Error("Upload timed out — try again.")); };
+      xhr.send(fd);
+    });
+  }
+
+  function uploadOne(file, ui) {
+    var saved = loadToken();
+    setProgress(ui, 0, "Finding an upload server…");
+    return pickServer().then(function (server) {
+      var url = server ? ("https://" + server + ".gofile.io/uploadFile") : "https://upload.gofile.io/uploadfile";
+      setProgress(ui, 0, "Uploading… 0%");
+      postUpload.onprogress = function (frac) {
+        setProgress(ui, frac, "Uploading… " + Math.round(frac * 100) + "%");
+      };
+      return postUpload(url, file, saved).catch(function (err) {
+        // If we sent a stored guest token and it failed, retry once fresh.
+        if (saved && saved.guestToken) {
+          saveToken(null);
+          setProgress(ui, 0, "Retrying…");
+          postUpload.onprogress = function (frac) {
+            setProgress(ui, frac, "Uploading… " + Math.round(frac * 100) + "%");
+          };
+          return postUpload(url, file, null);
+        }
+        throw err;
+      });
+    }).then(function (data) {
+      if (data.guestToken && data.parentFolder) {
+        saveToken({ guestToken: data.guestToken, parentFolder: data.parentFolder });
+      }
+      var verified = data.size === file.size;
+      setProgress(ui, 1, verified ? "Done — size verified." : "Done.");
+      ui.status.classList.add("ok");
+      ui.bar.style.display = "none";
+      var box = document.createElement("div");
+      box.className = "linkbox";
+      var a = document.createElement("a");
+      a.href = data.downloadPage; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = data.downloadPage;
+      var copyBtn = document.createElement("button");
+      copyBtn.className = "btn small"; copyBtn.type = "button"; copyBtn.textContent = "Copy link";
+      copyBtn.addEventListener("click", function () { copyText(data.downloadPage, copyBtn); });
+      var openBtn = document.createElement("a");
+      openBtn.className = "btn ghost"; openBtn.href = data.downloadPage; openBtn.target = "_blank"; openBtn.rel = "noopener";
+      openBtn.textContent = "Open";
+      box.appendChild(a); box.appendChild(copyBtn); box.appendChild(openBtn);
+      ui.card.appendChild(box);
+      addToHistory({ name: file.name, size: file.size, url: data.downloadPage, date: new Date().toISOString() });
+    });
+  }
+
+  var queue = [];
+  var working = false;
+
+  function runQueue() {
+    if (working) return;
+    var next = queue.shift();
+    if (!next) return;
+    working = true;
+    uploadOne(next.file, next.ui).catch(function (err) {
+      setError(next.ui, err && err.message ? err.message : "Upload failed.");
+    }).finally(function () {
+      working = false;
+      runQueue();
+    });
+  }
+
+  function handleFiles(list) {
+    var files = Array.prototype.slice.call(list || []);
+    files.forEach(function (file) {
+      if (file.size > MAX_BYTES) {
+        var ui = makeCard(file);
+        setError(ui, "Too big — " + fmt(file.size) + ". This site takes files up to 200 MB.");
+        return;
+      }
+      if (file.size === 0) {
+        var ui0 = makeCard(file);
+        setError(ui0, "That file is empty.");
+        return;
+      }
+      queue.push({ file: file, ui: makeCard(file) });
+    });
+    runQueue();
+  }
+
+  chooseBtn.addEventListener("click", function (e) { e.stopPropagation(); fileInput.click(); });
+  dropzone.addEventListener("click", function () { fileInput.click(); });
+  dropzone.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+  });
+  fileInput.addEventListener("change", function () {
+    handleFiles(fileInput.files);
+    fileInput.value = "";
+  });
+  ["dragenter", "dragover"].forEach(function (evt) {
+    dropzone.addEventListener(evt, function (e) { e.preventDefault(); dropzone.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (evt) {
+    dropzone.addEventListener(evt, function (e) { e.preventDefault(); dropzone.classList.remove("over"); });
+  });
+  dropzone.addEventListener("drop", function (e) {
+    handleFiles(e.dataTransfer.files);
+  });
+
+  renderHistory();
+})();
+</script>
+</body>
+</html>
